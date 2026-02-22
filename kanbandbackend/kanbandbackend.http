@@ -1,0 +1,6 @@
+@kanbandbackend_HostAddress = http://localhost:5093
+
+GET {{kanbandbackend_HostAddress}}/weatherforecast/
+Accept: application/json
+
+###
