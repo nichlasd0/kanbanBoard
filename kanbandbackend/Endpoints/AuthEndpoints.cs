@@ -16,7 +16,7 @@ namespace KanbanBackend.Endpoints
 
             group.MapPost("/register", Register);
             group.MapPost("/login", Login);
-            group.MapPost("/me", Me).RequireAuthorization();
+            group.MapGet("/me", Me).RequireAuthorization();
         }
 
         private static async Task<IResult> Register(
@@ -64,7 +64,7 @@ namespace KanbanBackend.Endpoints
             return Results.Ok(new AuthResponse(token, user.Email, user.DisplayName));
         }
 
-        private static IResult Me(ClaimsPrincipal principal, UserManager<User> userManager)
+        private static IResult Me(ClaimsPrincipal principal)
         {
             var email = principal.FindFirstValue(ClaimTypes.Email);
             var displayName = principal.FindFirstValue("displayName");

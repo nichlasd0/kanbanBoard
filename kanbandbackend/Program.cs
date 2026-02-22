@@ -1,22 +1,23 @@
-using System.Text;
 using KanbanBackend.Data;
-using KanbanBackend.Models;
 using KanbanBackend.Endpoints;
+using KanbanBackend.Hubs;
+using KanbanBackend.Models;
+using KanbanBackend.Services;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
-using KanbanBackend.Hubs;
-using KanbanBackend.Services;
-using Microsoft.AspNetCore.SignalR;
+using Microsoft.OpenApi;
 using Scalar.AspNetCore;
-using KanbanBackend.Infrastructure;
+using System.Text;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddDbContext<AppDbContext>(opt =>
     opt.UseSqlServer(builder.Configuration.GetConnectionString("Default")));
-builder.Services.AddIdentity<User, IdentityRole>()
+builder.Services.AddIdentityCore<User>()
+    .AddRoles<IdentityRole>()
     .AddEntityFrameworkStores<AppDbContext>()
     .AddDefaultTokenProviders();
 builder.Services.AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
@@ -59,17 +60,39 @@ builder.Services.AddCors(options =>
             .AllowCredentials();
     });
 });
-builder.Services.AddOpenApi(opt =>
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen(opt =>
 {
-    opt.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    opt.AddSecurityDefinition("Bearer", new OpenApiSecurityScheme
+    {
+        Name = "Authorization",
+        In = ParameterLocation.Header,
+        Type = SecuritySchemeType.Http,
+        Scheme = "Bearer",
+        BearerFormat = "JWT",
+        Description = "Enter your JWT token"
+    });
+
+    opt.AddSecurityRequirement(document => new OpenApiSecurityRequirement
+    {
+        [new OpenApiSecuritySchemeReference("Bearer", document)] = []
+    });
 });
 
 var app = builder.Build();
 
 if (app.Environment.IsDevelopment())
 {
-    app.MapOpenApi();
-    app.MapScalarApiReference();
+    app.UseSwagger();
+    app.UseSwaggerUI();
+    app.MapScalarApiReference(options =>
+    {
+        options.OpenApiRoutePattern = "/swagger/{documentName}/swagger.json"; // 👈 point to Swashbuckle doc
+        options.AddHttpAuthentication("Bearer", auth =>
+        {
+            auth.Token = "";
+        });
+    });
 }
 
 app.UseCors();

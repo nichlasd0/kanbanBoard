@@ -96,10 +96,14 @@ namespace KanbanBackend.Endpoints
             db.Cards.Add(card);
             await db.SaveChangesAsync();
 
+            await db.Entry(card).Reference(c => c.AssignedUser).LoadAsync();
+
             var response = new CardResponse(
                 card.Id, card.Title, card.Description, card.Label,
                 card.DueDate, card.Order, card.ListId,
-                card.AssignedUserId, null, card.CreatedAt);
+                card.AssignedUserId,
+                card.AssignedUser?.DisplayName,
+                card.CreatedAt);
 
             await notifier.CardCreated(list.BoardId, response);
 
